@@ -1,0 +1,6 @@
+description = "Research a feature with parallel agents, write its design and tasks, then build it after approval."
+prompt = """
+Activate the `plan` skill of Groundwork and follow it for this request:
+
+{{args}}
+"""

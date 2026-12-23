@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep|Edit|Write|NotebookEdit|apply_patch|mcp__.*merge_pull_request.*",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.mjs\"", "timeout": 30 }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/finish.mjs\"", "timeout": 60 }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "(.*:)?reviewer",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/review-done.mjs\"", "timeout": 30 }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "groundwork",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A senior engineer's working method for coding agents: think first, change little, prove it, and never ship unreviewed code.",
+  "author": "demiresaa",
+  "license": "MIT",
+  "type": "module",
+  "main": "./opencode/plugin.mjs",
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test tests/*.test.mjs" }
+}

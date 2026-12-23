@@ -1,0 +1,9 @@
+{
+  "name": "groundwork",
+  "version": "0.1.0",
+  "description": "A senior engineer's working method for coding agents: think first, change little, prove it, and never ship unreviewed code.",
+  "author": { "name": "demiresaa" },
+  "license": "MIT",
+  "agents": ["./roles/reviewer.md", "./roles/researcher.md", "./roles/planner.md"],
+  "hooks": "./hooks/claude-codex.json"
+}

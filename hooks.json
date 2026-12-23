@@ -1,0 +1,18 @@
+{
+  "groundwork": {
+    "SessionStart": [
+      { "type": "command", "command": "node ./hooks/antigravity.mjs" }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command|read_file|write_file|edit_file|call_mcp_tool|mcp_.*merge_pull_request.*",
+        "hooks": [
+          { "type": "command", "command": "node ./hooks/antigravity.mjs", "timeout": 30 }
+        ]
+      }
+    ],
+    "Stop": [
+      { "type": "command", "command": "node ./hooks/antigravity.mjs", "timeout": 60 }
+    ]
+  }
+}

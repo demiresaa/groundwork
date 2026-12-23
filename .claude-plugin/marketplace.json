@@ -1,0 +1,8 @@
+{
+  "name": "groundwork",
+  "owner": { "name": "demiresaa" },
+  "description": "Groundwork, a working method for coding agents.",
+  "plugins": [
+    { "name": "groundwork", "source": "./", "description": "A senior engineer's working method for coding agents: think first, change little, prove it, and never ship unreviewed code." }
+  ]
+}

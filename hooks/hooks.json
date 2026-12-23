@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${extensionPath}${CLAUDE_PLUGIN_ROOT}/hooks/session-start.mjs\"" }
+        ]
+      }
+    ],
+    "BeforeTool": [
+      {
+        "matcher": "run_shell_command|read_file|read_many_files|grep_search|write_file|replace|mcp_.*merge_pull_request.*",
+        "hooks": [
+          { "type": "command", "command": "node \"${extensionPath}/hooks/guard.mjs\"", "timeout": 30000 }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${extensionPath}/hooks/finish.mjs\"", "timeout": 60000 }
+        ]
+      }
+    ]
+  }
+}
