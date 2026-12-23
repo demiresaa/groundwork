@@ -90,6 +90,7 @@ Your approved checks, the progress of each project, and the plans are stored in 
 - **It costs more.** In a small trial, one feature built with Claude Sonnet cost $0.66 to $0.86 with Groundwork and $0.21 to $0.26 without it.
 - **A review does not find everything.** In the same trial, one of three runs with Groundwork still shipped a bug that the review had caught in the other two.
 - **Only Claude Code confirms that the reviewer ran.** In the other tools the agent's own record of the review is trusted.
+- **Old Claude Code versions** refuse to load the plugin (`Hook load failed`). Version 2.1.101 fails and 2.1.354 works. Run `claude update` first.
 - **Codex** blocks writes to your home folder by default. Approve them when asked, or add `~/.groundwork` to `writable_roots`.
 - **Gemini CLI** does not expand `/groundwork:plan` in `gemini -p`. Use it in an interactive session.
 - **Antigravity** has its own `/plan`. Write `/groundwork:plan` to start the plan of this kit.
