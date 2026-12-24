@@ -16,7 +16,7 @@ The project's own instructions, architecture, and conventions win over this file
 9. When state or remote calls change, consider retries, concurrency, partial failure, and old and new versions running together.
 
 ## Before you say done
-10. Derive tests from expected behavior, not from the code you wrote. For a bug, see the test fail before the fix. Then run the changed behavior once the way a user would.
+10. Derive tests from expected behavior, not from the code you wrote. For a bug, see the test fail before the fix. Then run the changed behavior once the way a user would. Test database code against a local test database, not a mock. Test calls to an outside API against a fake built from its official docs: success, refusal, lost answer, a repeated request. When a client or payload changes, ask to try it once in the provider's sandbox with test keys. Where a test database or sandbox cannot be had, report that code as unverified.
 11. Never weaken, skip, or delete a check to make it pass.
 12. When the work is complete, in this order: the reviewer agent reviews the whole change, fix the findings, run the project's checks, commit and push on a separate branch. Never commit earlier or push to the default branch.
 13. When everything is pushed, ask the user whether to open a pull request. It says what changed, how it was verified, and the risks. Never merge.
