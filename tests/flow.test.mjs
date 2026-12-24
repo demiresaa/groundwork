@@ -1,7 +1,7 @@
 // Runs the real hooks and command against temporary repositories.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -323,4 +323,201 @@ test('editing, moving, and adding tests needs no explanation', () => {
 
 test('merging through a connector is refused', () => {
   assert.equal(hook('guard', { tool_name: 'mcp__github__merge_pull_request', tool_input: {} }).status, 2);
+});
+
+// Claude Code and Codex report every tool call, so there each session answers only for what it changed.
+const track = (event, extra = {}) => {
+  const result = hook('track', { hook_event_name: event, ...extra });
+  assert.equal(result.status, 0, result.stderr);
+};
+const startTracking = () => track('SessionStart', { source: 'startup' });
+const edit = (name, text, tool = 'Edit') => {
+  write(name, text);
+  track('PostToolUse', { tool_name: tool, tool_input: { file_path: join(repo, name) } });
+};
+const bash = (change, event = 'PostToolUse') => {
+  const call = { tool_name: 'Bash', tool_use_id: 't1', tool_input: { command: 'x' } };
+  track('PreToolUse', call);
+  change();
+  track(event, call);
+};
+
+test('changes made by someone else in the same folder do not block a session', () => {
+  startTracking();
+  assert.deepEqual(stop(), {});
+  write('app.js', 'another agent\n');
+  write('other.js', 'another agent\n');
+  bash(() => {});
+  assert.deepEqual(stop(), {});
+  assert.equal(shell('git commit -am x'), 2);
+});
+
+test('what the session changes itself still needs a review', () => {
+  for (const change of [
+    () => edit('app.js', 'edit tool\n'),
+    () => bash(() => write('new.js', 'shell\n')),
+    () => bash(() => rmSync(join(repo, 'app.js')), 'PostToolUseFailure'),
+    () => {
+      write('patched.js', 'patch\n');
+      track('PostToolUse', { tool_name: 'apply_patch', tool_input: { command: '*** Begin Patch\n*** Add File: patched.js\n+x\n*** End Patch' } });
+    },
+  ]) {
+    git('reset', '-q', '--hard');
+    git('clean', '-qfd');
+    startTracking();
+    assert.deepEqual(stop(), {});
+    change();
+    assert.match(stop().reason, /not reviewed/);
+  }
+});
+
+test('a session is done when its own changes are pushed, whatever else is in the folder', () => {
+  startTracking();
+  edit('app.js', 'two\n');
+  git('commit', '-qam', 'two');
+  assert.match(stop().reason, /not reviewed/);
+  git('push', '-qu', 'origin', 'work');
+  write('other.js', 'another agent\n');
+  assert.deepEqual(stop(), {});
+});
+
+test('a resumed session without a record is still checked as a whole', () => {
+  track('SessionStart', { source: 'resume' });
+  write('app.js', 'two\n');
+  assert.match(stop().reason, /not reviewed/);
+});
+
+test('pause --keep holds until resume, and commits stay locked', () => {
+  write('app.js', 'two\n');
+  assert.equal(cli('pause', '--keep').status, 0);
+  for (let i = 0; i < 3; i += 1) assert.deepEqual(stop(), {});
+  cli('pause');
+  assert.deepEqual(stop(), {});
+  assert.deepEqual(stop(), {});
+  assert.equal(shell('git commit -am x'), 2);
+  assert.match(cli('status').stdout, /"remindersOff": true/);
+  assert.match(JSON.parse(hook('session-start').stdout).hookSpecificOutput.additionalContext, /reminders are off/i);
+  assert.equal(cli('resume').status, 0);
+  assert.match(stop().reason, /not reviewed/);
+  assert.equal(cli('pause', '--kepe').status, 1);
+});
+
+test('a command that changes and commits at once is still charged to the session', () => {
+  startTracking();
+  bash(() => {
+    write('app.js', 'two\n');
+    git('commit', '-qam', 'two');
+  });
+  assert.match(stop().reason, /not reviewed/);
+  git('remote', 'remove', 'origin');
+  assert.match(stop().reason, /not reviewed/);
+});
+
+test('a session whose own files passed is not sent back over edits by others', () => {
+  cli('checks', '--set', 'exit 0');
+  startTracking();
+  edit('mine.js', 'mine\n');
+  cli('reviewed', '--blocking', '0');
+  write('other.js', 'another agent\n');
+  // "verify" would refuse here, so the session must not be told to run it.
+  const reviewed = stop();
+  assert.equal(reviewed.decision, undefined);
+  assert.match(reviewed.systemMessage, /reviewed but not verified/);
+  cli('reviewed', '--blocking', '0');
+  assert.equal(cli('verify').status, 0);
+  write('other.js', 'and again\n');
+  const verified = stop();
+  assert.equal(verified.decision, undefined);
+  assert.match(verified.systemMessage, /cannot be committed/);
+  assert.equal(shell('git commit -am x'), 2);
+  edit('mine.js', 'changed after the review\n');
+  assert.match(stop().reason, /not reviewed/);
+});
+
+test('two sessions in one folder are each released after their own reminders', () => {
+  const as = (session) => JSON.parse(hook('finish', { session_id: session }).stdout || '{}');
+  for (const session of ['s1', 's2']) {
+    track('SessionStart', { session_id: session, source: 'startup' });
+    write(`${session}.js`, 'x\n');
+    track('PostToolUse', { session_id: session, tool_name: 'Write', tool_input: { file_path: join(repo, `${session}.js`) } });
+  }
+  for (let i = 0; i < 3; i += 1) for (const session of ['s1', 's2']) assert.equal(as(session).decision, 'block');
+  for (const session of ['s1', 's2']) assert.match(as(session).systemMessage, /not reviewed and verified/);
+});
+
+test('a link the session creates is its own work', () => {
+  startTracking();
+  bash(() => symlinkSync('app.js', join(repo, 'link.js')));
+  assert.match(stop().reason, /not reviewed/);
+});
+
+test('without a remote, verified and committed files leave the record although others still edit', () => {
+  git('remote', 'remove', 'origin');
+  cli('checks', '--set', 'exit 0');
+  startTracking();
+  edit('mine.js', 'mine\n');
+  cli('reviewed', '--blocking', '0');
+  assert.equal(cli('verify').status, 0);
+  git('add', 'mine.js');
+  git('commit', '-qm', 'mine');
+  write('other.js', 'another agent\n');
+  assert.deepEqual(stop(), {});
+  write('mine.js', 'another agent\n');
+  assert.deepEqual(stop(), {});
+});
+
+test('reminders end even while someone else keeps editing', () => {
+  startTracking();
+  edit('mine.js', 'mine\n');
+  for (let i = 0; i < 3; i += 1) {
+    write('other.js', `edit ${i}\n`);
+    assert.equal(stop().decision, 'block');
+  }
+  write('other.js', 'edit 3\n');
+  assert.equal(stop().decision, undefined);
+});
+
+test('pushed files are no longer the session\'s, whoever changes them next', () => {
+  startTracking();
+  edit('app.js', 'two\n');
+  git('commit', '-qam', 'two');
+  git('push', '-qu', 'origin', 'work');
+  assert.deepEqual(stop(), {});
+  write('app.js', 'another agent\n');
+  assert.deepEqual(stop(), {});
+  edit('app.js', 'mine again\n');
+  assert.match(stop().reason, /not reviewed/);
+});
+
+test('an edit through a link and a command that ends in another repository are attributed correctly', () => {
+  symlinkSync('app.js', join(repo, 'link.js'));
+  git('add', '-A');
+  git('commit', '-qm', 'link');
+  git('push', '-qu', 'origin', 'work');
+  startTracking();
+  edit('link.js', 'through the link\n');
+  assert.match(stop().reason, /not reviewed/);
+
+  git('reset', '-q', '--hard');
+  startTracking();
+  write('other.js', 'another agent\n');
+  const inner = join(temp, 'inner');
+  execFileSync('git', ['init', '-q', inner]);
+  const call = { tool_name: 'Bash', tool_use_id: 't2', tool_input: { command: 'x' } };
+  track('PreToolUse', call);
+  assert.equal(hook('track', { hook_event_name: 'PostToolUse', ...call }, inner).status, 0);
+  assert.deepEqual(stop(), {});
+});
+
+test('giving up after a failed check does not leave later code covered by the old review', () => {
+  cli('checks', '--set', 'exit 1');
+  startTracking();
+  edit('app.js', 'two\n');
+  cli('reviewed', '--blocking', '0');
+  cli('verify');
+  for (let i = 0; i < 4; i += 1) stop();
+  cli('checks', '--set', 'exit 0');
+  edit('brandnew.js', 'never reviewed\n');
+  assert.match(cli('verify').stdout, /Not reviewed/);
+  assert.equal(shell('git add brandnew.js app.js && git commit -m x'), 2);
 });

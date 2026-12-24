@@ -5,6 +5,7 @@ import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { weakenedChecks } from '../hooks/lib/changes.mjs';
+import { changedFiles } from '../hooks/lib/touched.mjs';
 import {
   DEFAULT_TIMEOUT_MINUTES, MAX_ATTEMPTS, MAX_REVIEW_ROUNDS,
   createPlanFolder, fingerprint, isReviewed, loadConfig, loadState, projectRoot, resetProgress, saveConfig, saveState,
@@ -21,7 +22,9 @@ const USAGE = `Usage: groundwork <command>
   reviewed --blocking <n>                  Record a review and its number of blocking findings
   verify [--explain "<reason>"]            Run the checks. Explain it if the change removes or weakens a check
   plan <short-name>                        Create a folder for a plan and its research
-  pause                                    Stop with unfinished work to wait for the user`;
+  pause                                    Stop with unfinished work to wait for the user
+  pause --keep                             No reminders in this folder until "resume". Only when the user asks
+  resume                                   Turn the reminders on again`;
 
 function finish(message, code = 0) {
   console.log(message);
@@ -96,12 +99,14 @@ function recordReview(root, args) {
       finish('The "reviewer" agent has not seen the current code. Run it on the whole change, or on the fixes if it already reviewed the rest, then record the review again.', 1);
     }
     state.review = { rounds: 0, approved: current };
+    state.reviewedFiles = changedFiles(root);
     state.attempts = 0;
     saveState(root, state);
     finish('Review passed. Next: run "verify".');
   }
   const rounds = state.review.rounds + 1;
   state.review = { rounds, approved: null };
+  state.reviewedFiles = {};
   if (rounds >= MAX_REVIEW_ROUNDS) {
     state.handedBack = current;
     saveState(root, state);
@@ -145,18 +150,21 @@ async function verify(root, args) {
   }
   if (!failure && fingerprint(root) !== before) failure = 'The checks passed but changed code files. Inspect those changes and verify again.';
 
+  // The checks can take minutes, so read the state again to keep what changed meanwhile, such as "pause --keep".
+  const fresh = loadState(root);
   if (!failure) {
-    resetProgress(state);
-    state.verified.push(before);
-    saveState(root, state);
+    resetProgress(fresh);
+    fresh.verified.push(before);
+    fresh.verifiedFiles = changedFiles(root);
+    saveState(root, fresh);
     finish('All checks passed. Next: commit only the files of this task and push. Use a separate branch, never the default one. When everything is pushed, ask the user whether to open a pull request.'
       + (weakened.length ? `\nTell the user about these changes to the checks, and why (${reason}):\n${list}` : ''));
   }
-  state.attempts += 1;
-  const exhausted = state.attempts >= MAX_ATTEMPTS;
-  if (exhausted) state.handedBack = before;
-  saveState(root, state);
-  finish(`${failure}\n\nAttempt ${state.attempts} of ${MAX_ATTEMPTS}. ${exhausted
+  fresh.attempts += 1;
+  const exhausted = fresh.attempts >= MAX_ATTEMPTS;
+  if (exhausted) fresh.handedBack = before;
+  saveState(root, fresh);
+  finish(`${failure}\n\nAttempt ${fresh.attempts} of ${MAX_ATTEMPTS}. ${exhausted
     ? 'Stop now. Report the failure, what you tried, and your best explanation to the user.'
     : 'Fix the cause, not the check, then verify again.'}`, 1);
 }
@@ -169,7 +177,18 @@ if (command === 'checks') setChecks(root, args);
 else if (command === 'reviewed') recordReview(root, args);
 else if (command === 'verify') await verify(root, args);
 else if (command === 'plan') newPlan(root, args);
-else if (command === 'pause') {
+else if (command === 'pause' && args.join(' ') === '--keep') {
+  const state = loadState(root);
+  state.remindersOff = true;
+  saveState(root, state);
+  finish('Reminders are off in this folder until "resume". Commits and pushes still need a review and passing checks.');
+} else if (command === 'resume' && !args.length) {
+  const state = loadState(root);
+  state.remindersOff = false;
+  state.paused = false;
+  saveState(root, state);
+  finish('Reminders are on.');
+} else if (command === 'pause' && !args.length) {
   const state = loadState(root);
   const { approved } = state.review;
   resetProgress(state);
@@ -181,5 +200,5 @@ else if (command === 'pause') {
 } else if (command === 'status') {
   const state = loadState(root);
   const current = fingerprint(root);
-  finish(JSON.stringify({ reviewed: isReviewed(state, current), verified: state.verified.includes(current), failedAttempts: state.attempts, checks: loadConfig(root).checks }, null, 2));
+  finish(JSON.stringify({ reviewed: isReviewed(state, current), verified: state.verified.includes(current), remindersOff: Boolean(state.remindersOff), failedAttempts: state.attempts, checks: loadConfig(root).checks }, null, 2));
 } else finish(USAGE, command ? 1 : 0);

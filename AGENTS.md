@@ -21,6 +21,8 @@ A plugin that gives coding agents a senior engineer's working method. It runs in
 | `hooks/hooks.json` | Claude Code, Codex, and Gemini CLI. Only `SessionStart` is shared, the rest is for Gemini CLI |
 | `hooks/claude-codex.json` | Claude Code and Codex. Separate, because Gemini CLI warns about events it does not know |
 | `hooks.json`, `hooks/antigravity.mjs` | Antigravity. It wants its hooks in the root folder and has its own names for events, tools, and answers, so the script translates them for the hooks below |
+| `hooks/claude.json` | Claude Code only, for an event Codex does not have |
+| `hooks/track.mjs` | Claude Code and Codex. The other tools record nothing, so there a reminder covers the whole folder |
 | `hooks/*.mjs`, `hooks/lib/` | All |
 | `opencode/plugin.mjs` | OpenCode. Runs the same hooks |
 | `commands/` | Gemini CLI |

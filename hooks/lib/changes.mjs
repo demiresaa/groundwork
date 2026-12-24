@@ -135,3 +135,7 @@ export function weakenedChecks(root) {
     return notes;
   });
 }
+
+export function patchedFiles(patch) {
+  return [...patch.matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$/gm)].map((match) => (match[1] ?? match[2]).trim());
+}

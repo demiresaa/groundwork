@@ -10,11 +10,11 @@ export const MAX_ATTEMPTS = 3;
 export const MAX_REVIEW_ROUNDS = 2;
 export const DEFAULT_TIMEOUT_MINUTES = 10;
 
-const DOCS = /\.(md|rst|adoc)$/i;
+export const DOCS = /\.(md|rst|adoc)$/i;
 const MAX_VERIFIED = 50;
 const MAX_SESSIONS = 20;
 
-const sha = (text) => createHash('sha256').update(text).digest('hex');
+export const sha = (text) => createHash('sha256').update(text).digest('hex');
 
 export function git(cwd, args, env = {}) {
   return execFileSync('git', args, {
@@ -86,7 +86,7 @@ export function fingerprint(root) {
   }
 }
 
-const home = () => process.env.GROUNDWORK_HOME || join(homedir(), '.groundwork');
+export const home = () => process.env.GROUNDWORK_HOME || join(homedir(), '.groundwork');
 const real = (path) => {
   try {
     return realpathSync(path);
@@ -126,7 +126,7 @@ const emptyProgress = () => ({
   attempts: 0,
   paused: false,
   handedBack: null,
-  nudge: { key: null, count: 0 },
+  nudges: {},
 });
 
 export const loadState = (root) => readJson(statePath(root), { root, verified: [], sessions: {}, ...emptyProgress() });
@@ -134,6 +134,7 @@ export const loadState = (root) => readJson(statePath(root), { root, verified: [
 export function saveState(root, state) {
   state.verified = state.verified.slice(-MAX_VERIFIED);
   state.sessions = Object.fromEntries(Object.entries(state.sessions).slice(-MAX_SESSIONS));
+  state.nudges = Object.fromEntries(Object.entries(state.nudges).slice(-MAX_SESSIONS));
   writeJson(statePath(root), state);
 }
 
