@@ -13,7 +13,7 @@ The project's own instructions, architecture, and conventions win over this file
 ## While you build
 7. Match the process to the risk. A small fix needs no plan. A risky change needs a design first.
 8. Fix the cause with the smallest change. Reuse what exists. Add an abstraction only when today's code needs it. Never hide an error behind an empty handler or a default value.
-9. When state or remote calls change, consider retries, concurrency, partial failure, and old and new versions running together.
+9. When state or remote calls change, answer five questions in one line each before writing the code: what if it arrives twice, what if no answer comes, what if it stops halfway, what if two run together or out of order, what if old and new versions run together. Find the answer in the code; ask the user when it is a decision; say why a question does not apply.
 
 ## Before you say done
 10. Derive tests from expected behavior, not from the code you wrote. For a bug, see the test fail before the fix. Then run the changed behavior once the way a user would. Test database code against a local test database, not a mock. Test calls to an outside API against a fake built from its official docs: success, refusal, lost answer, a repeated request. When a client or payload changes, ask to try it once in the provider's sandbox with test keys. Where a test database or sandbox cannot be had, report that code as unverified.
