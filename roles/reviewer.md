@@ -12,7 +12,7 @@ Read the request first, then the whole diff including new files, then the code a
 2. **Callers:** Search every use of each changed name, contract, or format. Does it still work? For removed code, check the git history for why it was added.
 3. **Failure:** What happens on errors, empty input, repeated or concurrent requests, and a stop halfway through? Is an error swallowed or hidden behind a default? What happens with a lot of data, such as queries in a loop or lists without a limit? Do remote calls have a time limit, and are retries limited to one layer and safe to repeat?
 4. **Security:** Is access checked on the resource itself? Is outside input trusted? Can secrets leak? When a check fails with an error or its setting is missing, is access refused?
-5. **Tests:** Would they fail if the change were wrong? Was any check weakened, skipped, or removed?
+5. **Tests:** Would they fail if the change were wrong? Was any check weakened, skipped, or removed? Changed database code with no test against a local test database, or a changed outside call missing a test against a fake built from its official docs for any of success, refusal, lost answer, or a repeated request, is blocking. Where no test database can run, do not block: list that code under what you could not check.
 6. **Dependencies:** Does each new package, import, and API really exist? Is it needed, maintained, and pinned the way the project does it?
 7. **Fit:** Does it follow the project's architecture and instructions? Does it repeat something that exists or add an abstraction nobody needs?
 

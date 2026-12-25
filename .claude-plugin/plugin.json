@@ -5,5 +5,5 @@
   "author": { "name": "demiresaa" },
   "license": "MIT",
   "agents": ["./roles/reviewer.md", "./roles/researcher.md", "./roles/planner.md"],
-  "hooks": "./hooks/claude-codex.json"
+  "hooks": ["./hooks/claude-codex.json", "./hooks/claude.json"]
 }

@@ -3,7 +3,7 @@
 // It catches known patterns and accidents. It is not a sandbox.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { secretInGit } from './lib/changes.mjs';
+import { patchedFiles, secretInGit } from './lib/changes.mjs';
 import { checkFile, checkShell, MERGE_REASON } from './lib/rules.mjs';
 import { commitFingerprint, currentBranch, fingerprint, isDefaultBranch, loadState, projectRoot, tryGit } from './lib/state.mjs';
 
@@ -66,10 +66,6 @@ function defaultBranch(calls) {
     }
   }
   return null;
-}
-
-function patchedFiles(patch) {
-  return [...patch.matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$/gm)].map((match) => (match[1] ?? match[2]).trim());
 }
 
 function check({ tool_name: tool, tool_input: args = {}, cwd }) {

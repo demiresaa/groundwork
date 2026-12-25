@@ -26,6 +26,8 @@ Groundwork is a plugin for **Claude Code, Codex, Gemini CLI, Antigravity, and Op
 
 - Unreviewed or unchecked code cannot be committed or pushed. Changes to documentation only (`.md`, `.rst`, `.adoc`) are exempt.
 - The first time, the agent asks you to approve your project's own lint, test, and build commands.
+- In Claude Code and Codex a reminder comes only while files the session changed are unreviewed, unverified, or unpushed, so other work in the same folder does not stop it. Changes another agent makes while one of the session's shell commands runs are counted too. Writes by background commands and connector tools are not seen. A commit or push still needs the whole folder to be verified.
+- To turn the reminders off, ask the agent to run `pause --keep`. They stay off in that folder until `resume`. The commit and push rules stay on.
 - After three failed check runs or two review rounds with open findings, the agent stops and asks you.
 - The agent never pushes to the default branch and never merges.
 

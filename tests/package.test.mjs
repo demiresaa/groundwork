@@ -31,11 +31,11 @@ test('every manifest has the same name, version, and description', () => {
 test('every file a manifest or a hook points to exists', () => {
   const claude = json('.claude-plugin/plugin.json');
   const paths = [
-    ...claude.agents, claude.hooks, ...json('plugin.json').extensions['com.openai'].hooks,
+    ...claude.agents, ...claude.hooks, ...json('plugin.json').extensions['com.openai'].hooks,
     json('gemini-extension.json').contextFileName, json('package.json').main,
   ];
-  const commands = JSON.stringify([json('hooks/hooks.json'), json('hooks/claude-codex.json'), json('hooks.json')]).match(/hooks\/[\w-]+\.mjs/g);
-  assert.equal(commands.length, 9);
+  const commands = JSON.stringify([json('hooks/hooks.json'), json('hooks/claude-codex.json'), json('hooks/claude.json'), json('hooks.json')]).match(/hooks\/[\w-]+\.mjs/g);
+  assert.equal(commands.length, 13);
   for (const path of [...paths, ...commands]) assert.ok(existsSync(join(kit, path)), path);
 });
 
