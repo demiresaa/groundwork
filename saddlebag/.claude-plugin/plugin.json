@@ -1,0 +1,6 @@
+{
+  "name": "saddlebag",
+  "version": "0.1.0",
+  "description": "A portable engineering layer for coding agents while they write code: on-demand skills, and hooks that run the project's own checkers.",
+  "license": "MIT"
+}
