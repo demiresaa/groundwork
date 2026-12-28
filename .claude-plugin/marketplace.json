@@ -3,6 +3,7 @@
   "owner": { "name": "demiresaa" },
   "description": "Groundwork, a working method for coding agents.",
   "plugins": [
-    { "name": "groundwork", "source": "./", "description": "A senior engineer's working method for coding agents: think first, change little, prove it, and never ship unreviewed code." }
+    { "name": "groundwork", "source": "./", "description": "A senior engineer's working method for coding agents: think first, change little, prove it, and never ship unreviewed code." },
+    { "name": "saddlebag", "source": "./saddlebag", "description": "A portable engineering layer for coding agents while they write code: on-demand skills, and hooks that run the project's own checkers." }
   ]
 }

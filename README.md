@@ -75,6 +75,8 @@ agy plugin install ~/groundwork
 
 Codex and Antigravity keep their own copy, so install the plugin again after you update the folder.
 
+**Saddlebag** is a second plugin in this repository: engineering skills and checker hooks that you add only to the projects that need them. Claude Code only. See [saddlebag/README.md](saddlebag/README.md).
+
 ## Use
 
 Work as you always do. To start a plan:

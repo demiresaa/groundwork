@@ -1,0 +1,85 @@
+# Migration safety rules for squawk, written by saddlebag.
+#
+# Pinned to squawk-cli 2.77.0. Every unwanted rule is named below.
+# A newer version may add rules that would then be on without anyone choosing them, and a version
+# that does not know one of these names refuses to run. When you upgrade, review this list.
+#   npm install --save-dev squawk-cli@2.77.0
+#
+# Left active:
+#   data loss    ban-drop-table, ban-drop-database, ban-drop-schema, ban-drop-column,
+#                ban-truncate-cascade, ban-drop-view, ban-drop-function, ban-drop-type,
+#                ban-drop-domain, ban-drop-sequence, ban-drop-extension,
+#                ban-drop-generated-expression
+#   breaking     renaming-column, renaming-table, renaming-object, ban-set-schema,
+#                changing-column-type, adding-required-field, ban-alter-identity,
+#                ban-drop-constraint, ban-drop-not-null, ban-drop-default,
+#                dropping-foreign-key-constraint
+#   locking      adding-not-nullable-field, adding-field-with-default,
+#                adding-serial-primary-key-field (also covers adding a primary key),
+#                disallowed-unique-constraint, adding-foreign-key-constraint,
+#                constraint-missing-not-valid, ban-create-domain-with-constraint,
+#                ban-alter-domain-with-add-constraint, require-concurrent-index-creation,
+#                require-concurrent-index-deletion, require-concurrent-reindex,
+#                require-concurrent-partition-detach, require-lock-timeout,
+#                prefer-repack (VACUUM FULL and CLUSTER lock the whole table)
+#
+# Not reported: rules that are off by default in squawk, such as dropping an index, trigger or policy,
+# or revoking access. Turn one on by moving it from excluded_rules to included_rules.
+#
+# Disable these by adding them to the list when your migration runner already handles them:
+#   "require-lock-timeout"   the runner sets a lock timeout before each migration
+#   "require-concurrent-index-creation", "require-concurrent-index-deletion",
+#   "require-concurrent-reindex", "require-concurrent-partition-detach"
+#                            the runner wraps each file in a transaction, where
+#                            CONCURRENTLY cannot run
+#
+# An intended destructive change passes only with "-- squawk-ignore <rule>" on the line above the
+# statement, in that file. The agent adds it only after the user approves.
+#
+# "require-timeout-settings" is left out on purpose: it is an old alias, and excluding it would also
+# turn off require-lock-timeout.
+
+assume_in_transaction = true
+
+excluded_rules = [
+  "ban-add-column",
+  "ban-add-composite-attribute",
+  "ban-add-enum-value",
+  "ban-alter-database-options",
+  "ban-alter-extension",
+  "ban-alter-function-options",
+  "ban-alter-generated-expression",
+  "ban-alter-policy-condition",
+  "ban-alter-policy-roles",
+  "ban-alter-role-options",
+  "ban-alter-row-level-security",
+  "ban-alter-sequence-values",
+  "ban-alter-system-options",
+  "ban-alter-view-options",
+  "ban-char-field",
+  "ban-concurrent-index-creation-in-transaction",
+  "ban-create-policy",
+  "ban-detach-inheritance",
+  "ban-disable-trigger",
+  "ban-drop-index",
+  "ban-drop-policy",
+  "ban-drop-trigger",
+  "ban-duplicate-column-assignments",
+  "ban-new-write-restriction",
+  "ban-replace-view-function",
+  "ban-replica-identity",
+  "ban-revoke",
+  "ban-set-default",
+  "ban-uncommitted-transaction",
+  "identifier-too-long",
+  "prefer-bigint-over-int",
+  "prefer-bigint-over-smallint",
+  "prefer-identity",
+  "prefer-robust-stmts",
+  "prefer-text-field",
+  "prefer-timestamptz",
+  "require-enum-value-ordering",
+  "require-statement-timeout",
+  "require-table-schema",
+  "transaction-nesting",
+]

@@ -7,7 +7,7 @@ A plugin that gives coding agents a senior engineer's working method. It runs in
 - **Every word costs tokens.** `core.md` loads in every session, so keep it to one page. State each rule once, in the file where it is needed.
 - **Stay general.** No rule may depend on a language, framework, or model.
 - **Plain JavaScript for Node.js, no dependencies, no build step.**
-- **A change must work in all five tools.** They read different files, so check the table below.
+- **A change must work in all five tools.** They read different files, so check the table below. The separate plugin in `saddlebag/` is for Claude Code only for now.
 - **Hooks fail open and loudly.** A bug in a hook warns the user. It never stops all work.
 - Write in plain, simple English.
 
