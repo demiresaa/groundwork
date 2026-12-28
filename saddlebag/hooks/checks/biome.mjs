@@ -13,4 +13,6 @@ export const check = (files, context) => checkWithNodeTool(files, context, {
   configs: CONFIGS,
   entry: ENTRY,
   args: ['check', '--colors=off', '--no-errors-on-unmatched'],
+  // Biome's config header, or its plugin load error. Lint findings of a plugin also say "plugin", quoted code is indented.
+  broken: /^(?:(?:\S.*? )?configuration ━| {2}× Error\(s\) during loading of plugins:)/m,
 });

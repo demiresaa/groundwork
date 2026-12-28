@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { findUp } from './project.mjs';
 import { missing, run } from './run.mjs';
 
-export function checkWithNodeTool(files, { root, deadline }, { name, extensions, configs, entry, args }) {
+export function checkWithNodeTool(files, { root, deadline }, { name, extensions, configs, entry, args, broken }) {
   // One run for each folder that has its own config, which is how monorepos are laid out.
   const groups = new Map();
   const results = [];
@@ -15,7 +15,7 @@ export function checkWithNodeTool(files, { root, deadline }, { name, extensions,
   for (const [dir, group] of groups) {
     const script = findUp(root, join(dir, 'package.json'), [entry]);
     results.push(script
-      ? run(name, process.execPath, [script.path, ...args, ...group], { cwd: dir, deadline })
+      ? run(name, process.execPath, [script.path, ...args, ...group], { cwd: dir, deadline, broken })
       : missing(name, `${name} is not installed in node_modules`));
   }
   return results;

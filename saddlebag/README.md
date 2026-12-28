@@ -7,7 +7,7 @@ A portable engineering layer for coding agents while they write code. It has two
 
 It works next to Groundwork, which covers the working method. Saddlebag does not repeat it and does not need it to run. Agents never operate production.
 
-**Nothing here has been tested.** The code passed syntax checks only. It has not run against any checker or inside any coding agent.
+On macOS, the hook script was run against every check's real tool, with clean and failing files. Inside Claude Code 2.1.358, loaded with `--plugin-dir`, only an ESLint finding and a gitleaks skip note were tried. Installing from a marketplace has not been tried, and the skill texts have not been evaluated.
 
 ## Install
 
